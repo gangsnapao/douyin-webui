@@ -1,0 +1,36 @@
+services:
+  douyin-webui:
+    build:
+      context: .
+      args:
+        DOUYIN_DL_REF: 5e1e134401c216347458d2beaf489aff7ab7592c
+    image: douyin-webui:latest
+    container_name: douyin-webui
+    ports:
+      - "8899:8899"
+    volumes:
+      # 下载目录同路径挂载：容器内路径 = 宿主机路径，网页设置里直接填宿主机路径即可生效。
+      # 默认落到仓库下的 ./downloads，可在 .env 里用 DOUYIN_DOWNLOAD_DIR 指向你的存储盘。
+      - ${DOUYIN_DOWNLOAD_DIR:-./downloads}:${DOUYIN_DOWNLOAD_DIR:-./downloads}
+      # 配置 / Cookie / 任务记录
+      - ./data:/data
+    environment:
+      - TZ=Asia/Shanghai
+      - WEBUI_DATA=/data
+      - WEBUI_DOWNLOADS=${DOUYIN_DOWNLOAD_DIR:-./downloads}
+      - WEBUI_API_TOKEN=${WEBUI_API_TOKEN:-}
+      - WEBUI_SMTP_HOST=${WEBUI_SMTP_HOST:-}
+      - WEBUI_SMTP_PORT=${WEBUI_SMTP_PORT:-587}
+      - WEBUI_SMTP_SECURITY=${WEBUI_SMTP_SECURITY:-starttls}
+      - WEBUI_SMTP_FROM=${WEBUI_SMTP_FROM:-}
+      - WEBUI_SMTP_TO=${WEBUI_SMTP_TO:-}
+      - WEBUI_SMTP_USER=${WEBUI_SMTP_USER:-}
+      - WEBUI_SMTP_PASSWORD=${WEBUI_SMTP_PASSWORD:-}
+    # 默认给 Chromium 留出余量；可在 .env 中按 NAS 规格调整。
+    mem_limit: "${DOUYIN_MEMORY_LIMIT:-3g}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped

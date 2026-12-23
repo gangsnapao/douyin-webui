@@ -1,0 +1,20 @@
+data/
+downloads/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 本地虚拟环境
+.venv/
+.venv-*/
+venv/
+
+# 运行时产生的配置 / 任务记录 / Cookie 库
+.env
+*.db
+*.sqlite
+cookies*
+*_cookie*.json
+
+# 内部笔记（含个人环境信息，不随仓库分发）
+docs/internal/

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>抖音下载台 · 批量下载控制台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E23B52'/%3E%3Cpath d='M16 7v13m0 0 5-5m-5 5-5-5M9 24h14' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=1.12.0">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">↓</div>
+    <div class="brand-text">
+      <h1>抖音下载台</h1>
+      <p>douyin-downloader · NAS 批量下载控制台</p>
+    </div>
+  </div>
+  <div class="topbar-status">
+    <button type="button" class="pill" id="pill-engine" title="下载引擎状态">引擎检测中…</button>
+    <button type="button" class="pill" id="pill-cookie" title="点击管理 Cookie">Cookie …</button>
+    <button type="button" class="btn ghost" id="btn-settings">设置</button>
+  </div>
+</header>
+
+<nav class="page-nav" aria-label="主页面">
+  <button type="button" class="page-tab active" data-page="download" aria-current="page">下载</button>
+  <button type="button" class="page-tab" data-page="subscriptions">订阅</button>
+  <button type="button" class="page-tab" data-page="tasks">下载任务 <span id="nav-active-count" class="nav-count hidden">0</span></button>
+</nav>
+
+<main class="page-host">
+  <section class="page-view active" id="page-download" aria-labelledby="create-title">
+    <section class="panel download-box" aria-labelledby="create-title">
+      <div class="panel-head">
+        <h2 id="create-title">粘贴链接下载作品</h2>
+        <span class="kicker">每次任务自动新建独立文件夹</span>
+      </div>
+
+      <form id="task-form" novalidate>
+      <label class="field">
+        <span class="field-label">主页链接 / 收藏夹链接 / 分享口令 <em>必填</em></span>
+        <textarea id="input-text" rows="4" spellcheck="false"
+          placeholder="粘贴抖音主页链接、收藏夹链接或分享口令，支持一次粘贴多条
+例如：https://www.douyin.com/user/MS4wLjABAAAA…
+收藏夹：https://www.douyin.com/collection/…
+也可以直接粘贴 App 分享的口令文本，会自动解析"></textarea>
+      </label>
+      <p class="hint" id="url-hint">尚未识别到链接</p>
+
+      <fieldset class="field modes">
+        <legend class="field-label">下载范围</legend>
+        <label class="check"><input type="checkbox" name="mode" value="post" checked><span class="mode-tag post">作品</span><small>主页发布的全部视频（含置顶）</small></label>
+        <label class="check"><input type="checkbox" name="mode" value="like"><span class="mode-tag like">点赞</span><small>该账号点赞过的视频（需未隐藏）</small></label>
+        <label class="check"><input type="checkbox" name="mode" value="collect"><span class="mode-tag collect">收藏</span></label>
+        <label class="check"><input type="checkbox" name="mode" value="mix"><span class="mode-tag mix">合集</span><small>主页创建的合集视频</small></label>
+      </fieldset>
+
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">每类数量上限</span>
+          <input id="input-number" type="number" min="0" step="1" value="0">
+          <span class="hint-inline">0 = 全部下载</span>
+        </label>
+        <label class="field">
+          <span class="field-label">任务名称</span>
+          <input id="input-name" type="text" maxlength="40" placeholder="例如：我的抖音备份">
+        </label>
+      </div>
+
+      <button type="submit" class="btn primary block" id="btn-submit">开始下载</button>
+      <p class="hint warn hidden" id="cookie-warn">未设置 Cookie：点赞 / 收藏可能无法下载，建议先在「设置」里粘贴登录 Cookie。</p>
+      </form>
+    </section>
+  </section>
+
+  <section class="page-view" id="page-subscriptions" aria-labelledby="subscription-title" hidden>
+    <section class="panel subscription-box" aria-labelledby="subscription-title">
+      <div class="panel-head compact">
+        <h2 id="subscription-title">订阅博主</h2>
+        <span class="kicker">自动抓取更新</span>
+      </div>
+      <section class="subscription-add" aria-labelledby="subscription-add-title">
+        <h3 id="subscription-add-title" class="subsection-title">添加订阅</h3>
+        <form id="subscription-form" novalidate>
+          <label class="field">
+            <span class="field-label">博主主页或作品链接 <em>必填</em></span>
+            <input id="subscription-url" type="text" placeholder="https://www.douyin.com/user/...">
+            <span class="hint-inline">作品链接也可以，系统会自动解析博主姓名</span>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">抓取间隔（分钟）</span>
+              <input id="subscription-interval" type="number" min="5" max="10080" step="1" value="60">
+            </label>
+            <button type="submit" class="btn primary subscribe-btn" id="btn-subscribe">添加订阅</button>
+          </div>
+        </form>
+      </section>
+      <section class="subscription-saved" aria-labelledby="subscription-saved-title">
+        <button type="button" class="subscription-toggle" id="subscription-toggle"
+          aria-expanded="false" aria-controls="subscription-list">
+          <span id="subscription-saved-title">已订阅列表</span>
+          <span class="subscription-count" id="subscription-count">0</span>
+          <span class="toggle-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div id="subscription-list" class="subscription-list hidden"></div>
+      </section>
+    </section>
+  </section>
+
+  <section class="page-view" id="page-tasks" aria-labelledby="tasks-title" hidden>
+   <section class="panel tasks-panel" aria-labelledby="tasks-title">
+    <div class="panel-head">
+      <h2 id="tasks-title">任务列表</h2>
+      <div class="tasks-summary" id="tasks-summary"></div>
+    </div>
+    <details class="ops-panel"><summary>运行诊断</summary><button type="button" class="btn small" id="refresh-diagnostics">刷新诊断</button><pre id="diagnostics-output">展开后点击刷新</pre></details>
+    <form id="task-filter" class="task-toolbar">
+      <input id="task-query" type="text" maxlength="200" placeholder="搜索任务 ID / 名称 / 错误">
+      <select id="task-status" aria-label="历史任务状态"><option value="history">全部历史</option><option value="success">成功</option><option value="partial">部分完成</option><option value="failed">失败</option><option value="cancelled">取消</option><option value="interrupted">中断</option></select>
+      <button class="btn small" type="submit">搜索</button>
+    </form>
+    <div class="task-toolbar"><span id="selected-count">已选 0</span><button type="button" class="btn small" id="select-visible">选择当前可见任务（最多100）</button><button type="button" class="btn small" data-batch="cancel">批量取消</button><button type="button" class="btn small" data-batch="retry">批量重试</button><button type="button" class="btn small" data-batch="delete">批量删记录</button></div>
+    <pre id="batch-results" class="hidden" aria-live="polite"></pre>
+    <div id="task-list" class="task-sections">
+      <section class="task-group" aria-labelledby="active-tasks-title">
+        <div class="task-group-head">
+          <h3 id="active-tasks-title">正在进行的下载任务</h3>
+          <span class="task-group-count" id="active-tasks-count"></span>
+        </div>
+        <div id="active-task-list" class="task-list"></div>
+        <div class="group-empty hidden" id="active-empty">当前没有正在进行的下载任务</div>
+      </section>
+      <section class="task-group completed-group" aria-labelledby="completed-tasks-title">
+        <button type="button" class="completed-toggle" id="completed-toggle"
+          aria-expanded="false" aria-controls="completed-task-list">
+           <span id="completed-tasks-title">历史任务（含失败与中断）</span>
+          <span class="task-group-count" id="completed-tasks-count">0</span>
+          <span class="toggle-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div id="completed-task-list" class="task-list hidden"></div>
+        <div class="group-empty hidden" id="completed-empty">还没有已完成的任务</div>
+      </section>
+    </div>
+    <div class="task-toolbar"><button class="btn small" type="button" id="history-prev">上一页</button><span id="history-page"></span><button class="btn small" type="button" id="history-next">下一页</button></div>
+    <div class="empty" id="empty-state">
+      <div class="empty-mark">TASK-0000</div>
+      <p>还没有下载任务</p>
+      <p class="hint">在左侧粘贴主页链接，勾选「作品 / 点赞 / 收藏」后提交即可。<br>每个任务会自动创建独立文件夹，本次下载的视频全部保存其中。</p>
+    </div>
+   </section>
+  </section>
+</main>
+
+<!-- 设置对话框 -->
+<dialog id="settings-dialog" class="dialog">
+  <form method="dialog" class="dialog-body" id="settings-form">
+    <header class="dialog-head">
+      <h3>设置</h3>
+      <button type="button" class="icon-btn" data-close aria-label="关闭">×</button>
+    </header>
+
+    <section class="dialog-section">
+      <h4>抖音 Cookie <span class="kicker">下载点赞 / 收藏需要</span></h4>
+      <ol class="steps-note">
+        <li>电脑浏览器登录 douyin.com 后按 F12 打开开发者工具</li>
+        <li>Application（应用）→ Cookies → www.douyin.com</li>
+        <li>复制完整 Cookie 字符串粘贴到下方保存</li>
+      </ol>
+      <textarea id="cookie-input" rows="3" spellcheck="false" placeholder="ttwid=...; odin_tt=...; passport_csrf_token=...; sessionid=..."></textarea>
+      <div class="dialog-actions">
+        <span class="hint" id="cookie-status">检测中…</span>
+        <span>
+          <button type="button" class="btn ghost" id="btn-cookie-clear">清除</button>
+          <button type="button" class="btn primary" id="btn-cookie-save">保存 Cookie</button>
+        </span>
+      </div>
+    </section>
+
+    <section class="dialog-section">
+      <h4>下载选项</h4>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">下载根目录</span>
+          <input id="set-download_root" type="text" placeholder="留空使用默认目录">
+          <span class="hint-inline" id="resolved-root"></span>
+        </label>
+        <label class="field">
+          <span class="field-label">画质</span>
+          <select id="set-video_quality">
+            <option value="highest">最高（默认）</option>
+            <option value="original">原画</option>
+            <option value="lowest">最低</option>
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+            <option value="540p">540p</option>
+            <option value="480p">480p</option>
+            <option value="360p">360p</option>
+          </select>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">同时执行任务数</span>
+          <input id="set-concurrent_tasks" type="number" min="1" max="4" step="1">
+        </label>
+        <label class="field">
+          <span class="field-label">单任务下载线程</span>
+          <input id="set-thread" type="number" min="1" max="16" step="1">
+        </label>
+        <label class="field">
+          <span class="field-label">代理（可选）</span>
+          <input id="set-proxy" type="text" placeholder="http://127.0.0.1:7890">
+        </label>
+      </div>
+      <label class="field"><span class="field-label">最低可用磁盘空间（GiB，0 禁用；阶段开始前检查）</span><input id="set-min_free_gb" type="number" min="0" max="10240" step="0.1"></label>
+      <div class="check-grid">
+        <label class="check"><input type="checkbox" id="set-download_pinned"><small>同时下载主页置顶作品</small></label>
+        <label class="check"><input type="checkbox" id="set-folderstyle"><small>按博主姓名建文件夹（默认开启）</small></label>
+        <label class="check"><input type="checkbox" id="set-cover"><small>额外保存封面图</small></label>
+        <label class="check"><input type="checkbox" id="set-music"><small>额外保存音乐</small></label>
+        <label class="check"><input type="checkbox" id="set-json"><small>额外保存元数据 JSON</small></label>
+      </div>
+    </section>
+
+    <footer class="dialog-actions">
+      <span class="hint">修改后立即生效（并发数重启后生效）</span>
+      <span>
+        <button type="button" class="btn ghost" data-close>取消</button>
+        <button type="submit" class="btn primary" id="btn-settings-save">保存设置</button>
+      </span>
+    </footer>
+  </form>
+</dialog>
+
+<!-- 删除确认 -->
+<dialog id="delete-dialog" class="dialog small">
+  <div class="dialog-body">
+    <header class="dialog-head">
+      <h3>删除任务</h3>
+      <button type="button" class="icon-btn" data-close aria-label="关闭">×</button>
+    </header>
+    <p id="delete-text">确定删除该任务吗？</p>
+    <footer class="dialog-actions">
+      <button type="button" class="btn ghost" data-close>取消</button>
+      <span>
+        <button type="button" class="btn danger" id="btn-delete-files">同时删除文件</button>
+        <button type="button" class="btn primary" id="btn-delete-record">仅删除记录</button>
+      </span>
+    </footer>
+  </div>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="app.js?v=1.10.0"></script>
+</body>
+</html>
